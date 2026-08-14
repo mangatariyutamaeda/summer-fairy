@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Summer Fairy — mangatari_yuta_maeda</title>
+<style>
+  :root{
+    --bg:#0b0b10;
+    --panel:#14141c;
+    --panel-2:#1b1b26;
+    --text:#f2f0ea;
+    --text-dim:#9b98a8;
+    --accent:#ff8a5b;
+    --accent-2:#ff5da2;
+    --line:#2a2a36;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow:hidden;
+  }
+  #app{
+    display:grid;
+    grid-template-columns: 300px 1fr;
+    height:100vh;
+    width:100vw;
+  }
+
+  /* ---------- sidebar ---------- */
+  #sidebar{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+  }
+  #brand{
+    padding:22px 20px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  #brand .logo{
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:.02em;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  #brand .sub{
+    margin-top:4px;
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  #tracklist{
+    flex:1;
+    overflow-y:auto;
+    padding:8px;
+  }
+  .track-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:9px 10px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .track-item:hover{ background:var(--panel-2); }
+  .track-item.active{ background:var(--panel-2); }
+  .track-item .thumb{
+    width:44px; height:44px;
+    border-radius:6px;
+    object-fit:cover;
+    flex-shrink:0;
+    background:#222;
+  }
+  .track-item .meta{ min-width:0; }
+  .track-item .t-title{
+    font-size:13.5px;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .track-item.active .t-title{ color:var(--accent); }
+  .track-item .t-version{
+    font-size:11.5px;
+    color:var(--text-dim);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .track-item .t-dur{
+    margin-left:auto;
+    font-size:11.5px;
+    color:var(--text-dim);
+    flex-shrink:0;
+  }
+  .now-playing-icon{
+    display:none;
+    width:14px; height:14px;
+    margin-left:8px;
+    flex-shrink:0;
+  }
+  .track-item.active .now-playing-icon{ display:block; }
+  .now-playing-icon span{
+    display:inline-block;
+    width:2px;
+    background:var(--accent);
+    margin-right:2px;
+    animation: bounce 0.9s infinite ease-in-out;
+  }
+  .now-playing-icon span:nth-child(1){height:6px; animation-delay:-0.3s;}
+  .now-playing-icon span:nth-child(2){height:12px; animation-delay:-0.15s;}
+  .now-playing-icon span:nth-child(3){height:8px; animation-delay:0s;}
+  @keyframes bounce{
+    0%,100%{ transform:scaleY(0.4); }
+    50%{ transform:scaleY(1); }
+  }
+
+  /* ---------- main ---------- */
+  #main{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    height:100vh;
+    overflow:hidden;
+  }
+  #backdrop{
+    position:absolute; inset:0;
+    background-size:cover;
+    background-position:center;
+    filter: blur(60px) brightness(0.35) saturate(1.2);
+    transform:scale(1.2);
+    transition:background-image .4s ease;
+    z-index:0;
+  }
+  #backdrop::after{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(11,11,16,.55) 0%, rgba(11,11,16,.85) 60%, var(--bg) 100%);
+  }
+  #content{
+    position:relative;
+    z-index:1;
+    flex:1;
+    display:grid;
+    grid-template-columns: 340px 1fr;
+    gap:36px;
+    padding:44px 48px 24px;
+    min-height:0;
+  }
+
+  #nowplaying{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+  }
+  #cover{
+    width:100%;
+    aspect-ratio:1/1;
+    border-radius:16px;
+    object-fit:cover;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+    background:#222;
+  }
+  #track-title{
+    margin:22px 0 2px;
+    font-size:26px;
+    font-weight:800;
+    line-height:1.25;
+  }
+  #track-version{
+    font-size:14px;
+    color:var(--accent);
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  #track-artist{
+    font-size:13px;
+    color:var(--text-dim);
+    margin-bottom:18px;
+  }
+  #track-tags{
+    font-size:11.5px;
+    color:var(--text-dim);
+    line-height:1.7;
+    max-height:74px;
+    overflow-y:auto;
+    padding-right:4px;
+  }
+
+  #lyrics-panel{
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  #lyrics-header{
+    font-size:12px;
+    letter-spacing:.12em;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    margin-bottom:10px;
+    flex-shrink:0;
+  }
+  #lyrics-scroll{
+    flex:1;
+    overflow-y:auto;
+    padding-right:14px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  }
+  #lyrics-text{
+    font-size:17px;
+    line-height:2.05;
+    white-space:pre-wrap;
+    color:#e4e2da;
+    padding:24px 0 60px;
+  }
+  #lyrics-text .tag{
+    display:inline-block;
+    margin-top:22px;
+    margin-bottom:2px;
+    font-size:12px;
+    letter-spacing:.08em;
+    font-weight:700;
+    color:var(--accent-2);
+  }
+  #lyrics-text .tag:first-child{ margin-top:0; }
+
+  /* ---------- player bar ---------- */
+  #playerbar{
+    position:relative;
+    z-index:1;
+    flex-shrink:0;
+    border-top:1px solid var(--line);
+    background:rgba(20,20,28,.9);
+    backdrop-filter:blur(14px);
+    padding:14px 48px 20px;
+  }
+  #seekrow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  #cur-time,#dur-time{
+    font-size:11.5px;
+    color:var(--text-dim);
+    width:38px;
+    flex-shrink:0;
+    font-variant-numeric: tabular-nums;
+  }
+  #dur-time{ text-align:right; }
+  #seek{
+    flex:1;
+    -webkit-appearance:none;
+    appearance:none;
+    height:4px;
+    border-radius:2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 0%, var(--line) 0%, var(--line) 100%);
+    outline:none;
+    cursor:pointer;
+  }
+  #seek::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:13px; height:13px;
+    border-radius:50%;
+    background:#fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.4);
+    margin-top:-4.5px;
+  }
+  #seek::-moz-range-thumb{
+    width:13px; height:13px; border:none;
+    border-radius:50%; background:#fff;
+  }
+  #controlsrow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:26px;
+  }
+  .ctrl-btn{
+    background:none;
+    border:none;
+    color:var(--text);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:.85;
+    transition:opacity .15s, transform .1s;
+  }
+  .ctrl-btn:hover{ opacity:1; }
+  .ctrl-btn:active{ transform:scale(0.92); }
+  #playbtn{
+    width:52px; height:52px;
+    border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#1a1210;
+    opacity:1;
+  }
+  #playbtn svg{ width:20px; height:20px; }
+  .ctrl-btn svg{ width:22px; height:22px; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#333; border-radius:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+
+  @media (max-width:860px){
+    #app{ grid-template-columns:1fr; }
+    #sidebar{ display:none; }
+    #content{ grid-template-columns:1fr; padding:24px 20px 16px; }
+    #cover{ max-width:240px; margin:0 auto; }
+    #nowplaying{ align-items:center; text-align:center; }
+    #playerbar{ padding:12px 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="sidebar">
+    <div id="brand">
+      <div class="logo">Summer Fairy</div>
+      <div class="sub">mangatari_yuta_maeda · 全6バージョン</div>
+    </div>
+    <div id="tracklist"></div>
+  </div>
+
+  <div id="main">
+    <div id="backdrop"></div>
+    <div id="content">
+      <div id="nowplaying">
+        <img id="cover" src="" alt="cover">
+        <div id="track-title"></div>
+        <div id="track-version"></div>
+        <div id="track-artist">mangatari_yuta_maeda · Suno</div>
+        <div id="track-tags"></div>
+      </div>
+      <div id="lyrics-panel">
+        <div id="lyrics-header">Lyrics</div>
+        <div id="lyrics-scroll"><div id="lyrics-text"></div></div>
+      </div>
+    </div>
+
+    <div id="playerbar">
+      <div id="seekrow">
+        <span id="cur-time">0:00</span>
+        <input type="range" id="seek" value="0" min="0" max="100" step="0.1">
+        <span id="dur-time">0:00</span>
+      </div>
+      <div id="controlsrow">
+        <button class="ctrl-btn" id="prevbtn" title="前の曲">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="playbtn" title="再生/一時停止">
+          <svg id="playicon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="nextbtn" title="次の曲">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6v12l8.5-6z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const LYRICS_BASE = `[Aメロ]
+夜店のあかりがにじむほう
+汗ばむ肌に纏う花火の匂い
+人混みの中 呼ぶ声ひとつ
+振り向けば、キミがいた
+
+「なに？話って？」
+声が波音にとけていく
+言えない言葉
+夏の匂いに隠して
+
+[Bメロ]
+あと少しで終わる夏休み
+本当は知ってたんだ
+キミが遠くへ行くこと
+だから今夜だけは
+
+[サビ]
+Summer Fairy
+どこまで行こっか
+波とキミ
+手を伸ばして
+
+揺れる想い乗せて
+消えない夏を
+このまま閉じ込めたい
+
+ねえ、見ててよちゃんと
+もっと強くなるから
+「また来年」って
+笑って言えるように
+今、願うよ
+
+[Aメロ2]
+線香花火が落ちるまで
+キミの隣で数えてた
+
+[Bメロ2]
+本当は怖いんだ
+「バイバイ」のその先が
+それでも笑うキミの
+横顔、忘れない
+
+[2サビ]
+Summer Fairy
+どこまで行こっか
+波とキミ
+手を伸ばして
+
+揺れる想い乗せて
+消えない夏を
+このまま閉じ込めたい
+
+ねえ、見ててよちゃんと
+もっと強くなるから
+「また来年」
+その言葉だけを
+胸に、抱きしめて
+
+[落ちサビ]
+ボクの記憶の中のキミは
+ずっと夏に夢中で
+キミとの時間は
+永遠で、一秒
+
+[ラスサビ]
+Summer Fairy
+魔法みたいな恋
+どこまで行こっても
+キミを想うから
+
+きらめく波の音
+波とキミ
+消えない景色になる
+
+見ててよちゃんと
+この恋が終わっても
+「また来年」
+その約束だけで
+生きていけるから
+
+もう一度、名前を呼んで
+夏が終わっても`;
+
+const LYRICS_BOOKEND = LYRICS_BASE + `
+
+[アウトロ]
+夜店のあかりがにじむほう`;
+
+const LYRICS_ORIGINAL = `[Aメロ]
+眩しすぎる太陽に
+はしゃぐキミが笑ってる
+風がさらった麦わら帽子
+追いかけるだけで嬉しかった
+
+「なに？話って？」
+照れた横顔のまま
+言えない気持ち
+波音だけが知ってる
+
+[Bメロ]
+あと少し勇気があれば
+今日が変わる気がしたんだ
+この夏だけじゃ終わらせたくない
+キミと描くストーリー
+
+[サビ]
+Summer Fairy
+きらめく青空へ
+どこまで行こっか
+手を伸ばして
+
+揺れる想い乗せて
+波とキミ
+夢の続きを探そう
+
+ねえ、見ててよちゃんと
+もっと輝くから
+今年の夏が終わっても
+「また来年」
+なんて言わせないよ
+
+[Aメロ2]
+夕焼け色に染まる浜辺
+「楽しそう」って笑った横顔
+花火が空に咲くたび
+この時間がずっと続きますように
+
+[Bメロ2]
+少しずつ近づく距離
+高鳴る鼓動隠せない
+言葉じゃ足りないこの気持ち
+夏風に乗せて届け
+
+[2サビ]
+Summer Fairy
+きらめく青空へ
+どこまで行こっか
+手を伸ばして
+
+揺れる想い乗せて
+波とキミ
+夢の続きを探そう
+
+ねえ、見ててよちゃんと
+もっと輝くから
+今年の夏が終わっても
+「また来年」
+なんて、言わせたくないよ…
+
+[落ちサビ]
+ボクの記憶の中のキミは
+ずっと夏に夢中で
+キミとの時間は
+永遠で、一秒
+
+[ラスサビ]
+Summer Fairy
+魔法みたいな恋
+どこまで行こっか
+未来の先へ
+
+きらきら光る海
+波とキミ
+永遠みたいな景色
+
+見ててよちゃんと
+この恋の結末を
+「また来年」じゃなくて
+「ずっと一緒だね」
+そう言える夏になりますように…`;
+
+const TRACKS = [
+  {
+    id: "8a296041-3d74-484b-b1e1-057ca1d8c78b",
+    title: "Summer Fairy",
+    version: "オリジナル / シンセポップ",
+    model: "v4.5-all",
+    duration: "3:47",
+    cover: "https://cdn2.suno.ai/0c4950f3-76fb-497f-9925-00838478aa12.jpeg",
+    audio: "https://cdn1.suno.ai/8a296041-3d74-484b-b1e1-057ca1d8c78b.mp3",
+    tags: "J-pop, underground idol, rock-driven summer anthem, driving live-band momentum, distorted electric guitar, bittersweet farewell theme, nostalgic melancholy, uptempo, 155bpm",
+    lyrics: LYRICS_ORIGINAL
+  },
+  {
+    id: "36468944-d824-4622-b1b2-c704064a2f15",
+    title: "Summer Fairy",
+    version: "落ちサビバージョン",
+    model: "v5.5",
+    duration: "3:19",
+    cover: "https://cdn2.suno.ai/image_large_36468944-d824-4622-b1b2-c704064a2f15.jpeg",
+    audio: "https://cdn1.suno.ai/36468944-d824-4622-b1b2-c704064a2f15.mp3",
+    tags: "J-pop, underground idol, rock-driven summer anthem, driving live-band momentum, distorted electric guitar, propulsive real drums, bittersweet farewell theme, nostalgic melancholy, uptempo, 155bpm",
+    lyrics: LYRICS_BASE
+  },
+  {
+    id: "01531483-eba1-4262-974d-2f3e18026c5e",
+    title: "Summer Fairy",
+    version: "熱狂バージョン #1",
+    model: "v5.5",
+    duration: "4:02",
+    cover: "https://cdn2.suno.ai/image_large_01531483-eba1-4262-974d-2f3e18026c5e.jpeg",
+    audio: "https://cdn1.suno.ai/01531483-eba1-4262-974d-2f3e18026c5e.mp3",
+    tags: "J-pop, underground idol, high-energy rock-driven summer anthem, dual electric guitars trading riffs, live piano runs, explosive escalating energy, uptempo, 165bpm, high-octane, anthemic",
+    lyrics: LYRICS_BASE
+  },
+  {
+    id: "ddef7d80-492b-437a-915e-57b9764ce347",
+    title: "Summer Fairy",
+    version: "熱狂バージョン #2",
+    model: "v5.5",
+    duration: "3:48",
+    cover: "https://cdn2.suno.ai/image_large_ddef7d80-492b-437a-915e-57b9764ce347.jpeg",
+    audio: "https://cdn1.suno.ai/ddef7d80-492b-437a-915e-57b9764ce347.mp3",
+    tags: "J-pop, underground idol, high-energy rock-driven summer anthem, dual electric guitars trading riffs, live piano runs, explosive escalating energy, uptempo, 165bpm, high-octane, anthemic",
+    lyrics: LYRICS_BASE
+  },
+  {
+    id: "b274353e-0e94-428f-9c13-3d777d5ecae3",
+    title: "Summer Fairy",
+    version: "ブックエンド版 #1〈180bpm〉",
+    model: "v5.5",
+    duration: "3:48",
+    cover: "https://cdn2.suno.ai/image_large_b274353e-0e94-428f-9c13-3d777d5ecae3.jpeg",
+    audio: "https://cdn1.suno.ai/b274353e-0e94-428f-9c13-3d777d5ecae3.mp3",
+    tags: "J-pop, underground idol, high-energy rock-driven summer anthem, tight rhythmic pocket, danceable groove under rock intensity, full-circle outro echoing the opening line, uptempo, 180bpm, high-octane, anthemic",
+    lyrics: LYRICS_BOOKEND
+  },
+  {
+    id: "214589db-5bf8-4842-ab93-36b2a25b1a15",
+    title: "Summer Fairy",
+    version: "ブックエンド版 #2〈180bpm〉",
+    model: "v5.5",
+    duration: "3:43",
+    cover: "https://cdn2.suno.ai/image_large_214589db-5bf8-4842-ab93-36b2a25b1a15.jpeg",
+    audio: "https://cdn1.suno.ai/214589db-5bf8-4842-ab93-36b2a25b1a15.mp3",
+    tags: "J-pop, underground idol, high-energy rock-driven summer anthem, tight rhythmic pocket, danceable groove under rock intensity, full-circle outro echoing the opening line, uptempo, 180bpm, high-octane, anthemic",
+    lyrics: LYRICS_BOOKEND
+  }
+];
+
+let currentIndex = 0;
+let isPlaying = false;
+
+const audio = document.getElementById('audio');
+const tracklistEl = document.getElementById('tracklist');
+const coverEl = document.getElementById('cover');
+const backdropEl = document.getElementById('backdrop');
+const titleEl = document.getElementById('track-title');
+const versionEl = document.getElementById('track-version');
+const tagsEl = document.getElementById('track-tags');
+const lyricsEl = document.getElementById('lyrics-text');
+const lyricsScrollEl = document.getElementById('lyrics-scroll');
+const seekEl = document.getElementById('seek');
+const curTimeEl = document.getElementById('cur-time');
+const durTimeEl = document.getElementById('dur-time');
+const playBtn = document.getElementById('playbtn');
+const playIcon = document.getElementById('playicon');
+const prevBtn = document.getElementById('prevbtn');
+const nextBtn = document.getElementById('nextbtn');
+
+function formatTime(sec){
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+function renderLyrics(text){
+  const lines = text.split('\n');
+  let html = '';
+  for (const line of lines){
+    const trimmed = line.trim();
+    if (/^\[.+\]$/.test(trimmed)){
+      html += '<span class="tag">' + trimmed + '</span>\n';
+    } else {
+      html += line + '\n';
+    }
+  }
+  lyricsEl.innerHTML = html;
+}
+
+function renderTracklist(){
+  tracklistEl.innerHTML = '';
+  TRACKS.forEach((t, i) => {
+    const item = document.createElement('div');
+    item.className = 'track-item' + (i === currentIndex ? ' active' : '');
+    item.innerHTML = `
+      <img class="thumb" src="${t.cover}" alt="">
+      <div class="meta">
+        <div class="t-title">${t.title}</div>
+        <div class="t-version">${t.version}</div>
+      </div>
+      <span class="now-playing-icon"><span></span><span></span><span></span></span>
+      <span class="t-dur">${t.duration}</span>
+    `;
+    item.addEventListener('click', () => loadTrack(i, true));
+    tracklistEl.appendChild(item);
+  });
+}
+
+function loadTrack(index, autoplay){
+  currentIndex = index;
+  const t = TRACKS[index];
+  coverEl.src = t.cover;
+  backdropEl.style.backgroundImage = `url("${t.cover}")`;
+  titleEl.textContent = t.title;
+  versionEl.textContent = t.version + ' · ' + t.model;
+  tagsEl.textContent = t.tags;
+  renderLyrics(t.lyrics);
+  lyricsScrollEl.scrollTop = 0;
+  durTimeEl.textContent = t.duration;
+  audio.src = t.audio;
+  seekEl.value = 0;
+  updateSeekFill(0);
+
+  [...tracklistEl.children].forEach((el, i) => el.classList.toggle('active', i === index));
+
+  if (autoplay){
+    audio.play().then(()=>{ isPlaying = true; updatePlayIcon(); }).catch(()=>{});
+  } else {
+    isPlaying = false;
+    updatePlayIcon();
+  }
+}
+
+function updatePlayIcon(){
+  playIcon.innerHTML = isPlaying
+    ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+}
+
+function updateSeekFill(percent){
+  seekEl.style.background = `linear-gradient(90deg, var(--accent) ${percent}%, var(--line) ${percent}%)`;
+}
+
+playBtn.addEventListener('click', () => {
+  if (isPlaying){
+    audio.pause();
+    isPlaying = false;
+  } else {
+    audio.play().catch(()=>{});
+    isPlaying = true;
+  }
+  updatePlayIcon();
+});
+
+prevBtn.addEventListener('click', () => {
+  const next = (currentIndex - 1 + TRACKS.length) % TRACKS.length;
+  loadTrack(next, true);
+});
+
+nextBtn.addEventListener('click', () => {
+  const next = (currentIndex + 1) % TRACKS.length;
+  loadTrack(next, true);
+});
+
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  const percent = (audio.currentTime / audio.duration) * 100;
+  seekEl.value = percent;
+  updateSeekFill(percent);
+  curTimeEl.textContent = formatTime(audio.currentTime);
+});
+
+audio.addEventListener('loadedmetadata', () => {
+  durTimeEl.textContent = formatTime(audio.duration);
+});
+
+audio.addEventListener('ended', () => {
+  const next = (currentIndex + 1) % TRACKS.length;
+  loadTrack(next, true);
+});
+
+seekEl.addEventListener('input', () => {
+  if (!audio.duration) return;
+  const time = (seekEl.value / 100) * audio.duration;
+  audio.currentTime = time;
+  updateSeekFill(seekEl.value);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT'){
+    e.preventDefault();
+    playBtn.click();
+  }
+});
+
+renderTracklist();
+loadTrack(0, false);
+</script>
+
+</body>
+</html>
